@@ -1,0 +1,1198 @@
+{
+  "stations": {
+    "tv-944923a740b893d9671e": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "RTL"
+    },
+    "tv-0799b919b2d546b0d38f": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "SAT.1"
+    },
+    "tv-d9e8689d7ab07362b285": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "....."
+    },
+    "tv-fc4ce13fd1f130ad32d1": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "ProSieben"
+    },
+    "tv-c5abe1e5c7b07b4d4c0e": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "VOX"
+    },
+    "tv-da78a50066be68faa84d": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "kabel eins"
+    },
+    "tv-5a3a67b2dcf149371ffb": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "RTLZWEI"
+    },
+    "tv-3ac3cf3e184278b15c16": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "COMEDY CENTRAL"
+    },
+    "tv-8a6fc22f9ec3829607e2": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "ProSieben MAXX"
+    },
+    "tv-c375a78dbfb2e583ca9d": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "ntv"
+    },
+    "tv-7881f16f8fd91ca3e065": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "NITRO"
+    },
+    "tv-106abe2ce7a6f6693f5f": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "DMAX"
+    },
+    "tv-009162109eb140a835b8": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Kabel Eins Doku"
+    },
+    "tv-7c98666304d2a47d7002": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "SUPER RTL"
+    },
+    "tv-e9aff098ffc3dddf6130": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "RTLup"
+    },
+    "tv-b82fbe49e338f840fc0b": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "TLC"
+    },
+    "tv-1449c8bcf840bee2ee52": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "SAT.1 GOLD"
+    },
+    "tv-cb4890c24b66bb6d8e4c": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "WELT"
+    },
+    "tv-ddf634c905cd71ca3d5d": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "ac3",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Disney Channel"
+    },
+    "tv-0340d94d5528f6bef407": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "sixx"
+    },
+    "tv-c1a78a2c5466d95066c5": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "TELE 5"
+    },
+    "tv-75cae324f6f8994af538": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        },
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Nick"
+    },
+    "tv-aae407417e29a2d15ff4": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "VOXup"
+    },
+    "tv-601eb50c016854911038": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "SPORT1"
+    },
+    "tv-6ffbf7741e3dfd44ceb9": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "N24 Doku"
+    },
+    "tv-6c08b7453d0ecc1a765d": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "DELUXE MUSIC"
+    },
+    "tv-6fd228b37ffb93fe6310": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "TOGGO plus"
+    },
+    "tv-522b9fd47a124bd40443": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Eurosport 1"
+    },
+    "tv-4d850c9776b6345c4a51": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "MTV"
+    },
+    "tv-7d28b21491c7f6de7e9d": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "HOME & GARDEN TV"
+    },
+    "tv-ade0151fe202f3aaaf74": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "HSE Trend"
+    },
+    "tv-48b18ca1d1e2d376b5c7": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Juwelo"
+    },
+    "tv-492f9f7a8d4334231128": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "ANIXE+"
+    },
+    "tv-fc7d4922fd2a8f982283": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Spirit TV"
+    },
+    "tv-e4bd704bc03818474918": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Al Jazeera International (eng)"
+    },
+    "tv-62c2cf6401be5b8c57a4": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "BBC News (eng)"
+    },
+    "tv-9a862a1d4f06ea2a04d7": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "CGTN"
+    },
+    "tv-36aeb62ee68f942a0d59": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "CNBC (eng)"
+    },
+    "tv-00497332945e63a72ab9": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "CNN International (eng)"
+    },
+    "tv-0961f9f9d2996ae549f1": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "DIE NEUE ZEIT TV"
+    },
+    "tv-2b2d0a480ca1c342fbea": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "DOKUSAT"
+    },
+    "tv-222d6c0a139617eb236f": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "euronews"
+    },
+    "tv-8f874407985b102622fd": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Hope TV"
+    },
+    "tv-acdcdd913aec1fe3119c": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "K-TV"
+    },
+    "tv-c07b84eb9777fe9bd1db": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "SonLife (eng)"
+    },
+    "tv-f6bba71295c60ca23949": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "DMF"
+    },
+    "tv-7fee8c24f1c5237f966b": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "SCHLAGER DELUXE"
+    },
+    "tv-bb711b8a6e40f1c897d6": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "...."
+    },
+    "tv-897eb2c6c9cb17687a6d": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "..."
+    },
+    "tv-757bb23325b04fb91838": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "."
+    },
+    "tv-1799461b00957dd52e7e": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "123.live"
+    },
+    "tv-2b62ae4d6bf8dbcb8ada": {
+      "error": "No video format detected",
+      "name": "Channel21"
+    },
+    "tv-2190d75c0f2fbbd2f7ca": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "HSE"
+    },
+    "tv-5c55dfb3cfeb791cfb66": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "HSE Extra"
+    },
+    "tv-58bfcd8db0e76a412c7b": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "QVC"
+    },
+    "tv-15dae735ff7790dd2dfb": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "sonnenklar.TV"
+    },
+    "tv-ce674ce650ba72e4119f": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Shop LC"
+    },
+    "tv-103de4dce9acfdff8bdc": {
+      "video": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 720,
+          "height": 576,
+          "field_order": "tt",
+          "avg_frame_rate": "25/1"
+        }
+      ],
+      "audio": [
+        {
+          "codec_name": "mp2",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "name": "Bibel TV"
+    }
+  }
+}

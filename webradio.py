@@ -4,6 +4,7 @@ import json
 import os
 import random
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -41,6 +42,8 @@ from PyQt5.QtWidgets import (
 from station_store import StationStore, station_slug
 from web_admin import RadioAdminServer
 from web_player_server import WebPlayerServer
+from tv_stations import load_tv_stations
+from tv_player import TvPlayer
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -480,6 +483,14 @@ class RadioWindow(QWidget):
         self.playing_index = None
         self.radio_paused = False
         self.mode = "radio"
+        self.tv_player = TvPlayer(self)
+        self.tv_player.status.connect(self.tv_status)
+        self.radio_snapshot = None
+        self.tv_selected_index = 0
+        self.radio_reload_pending = False
+        self.tv_resume_timer = QTimer(self)
+        self.tv_resume_timer.setSingleShot(True)
+        self.tv_resume_timer.timeout.connect(self.resume_radio_after_tv)
         self.current_artist = ""
         self.current_title = ""
         self.lms_cover_url = ""
@@ -696,7 +707,14 @@ class RadioWindow(QWidget):
                 self.stations_button,
             ):
                 control_button.setFixedHeight(44)
-        for column in range(5):
+        self.tv_button = QPushButton("TV")
+        self.tv_button.setObjectName("modeButton")
+        self.tv_button.setCheckable(True)
+        self.tv_button.clicked.connect(self.toggle_tv)
+        controls.addWidget(self.tv_button, 0, 5)
+        if self.compact_layout:
+            self.tv_button.setFixedHeight(44)
+        for column in range(6):
             controls.setColumnStretch(column, 1)
         root.addLayout(controls)
 
@@ -910,6 +928,9 @@ class RadioWindow(QWidget):
         return super().eventFilter(watched, event)
 
     def open_station_selection(self):
+        if self.mode == "tv":
+            self.update_selection()
+            return
         if self.web_server is None:
             self.track_info.setText("Senderverwaltung ist nicht verfügbar")
             return
@@ -934,6 +955,8 @@ class RadioWindow(QWidget):
         super().closeEvent(event)
 
     def stop_background_tasks(self):
+        self.tv_resume_timer.stop()
+        self.tv_player.shutdown()
         self.set_bluetooth_enabled(False)
         self.set_lms_enabled(False)
         self.idle_timer.stop()
@@ -953,10 +976,15 @@ class RadioWindow(QWidget):
             self.web_player_server = None
 
     def reset_idle_timer(self):
+        if self.mode == "tv":
+            self.idle_timer.stop()
+            return
         if not self.dark_overlay.isVisible() and not self.slideshow_overlay.isVisible():
             self.idle_timer.start(SLIDESHOW_IDLE_MS)
 
     def start_slideshow(self):
+        if self.mode == "tv":
+            return
         if self.dark_overlay.isVisible() or self.slideshow_loader is not None:
             return
         self.idle_timer.stop()
@@ -1169,7 +1197,23 @@ class RadioWindow(QWidget):
                 button.setText(name)
 
     def start_selected_station(self):
+        if self.mode == "tv":
+            if self.stations:
+                name, url = self.stations[self.selected_index]
+                self.playing_index = self.selected_index
+                self.tv_selected_index = self.selected_index
+                self.now_station.setText(name)
+                self.set_logo(name)
+                self.tv_player.play(
+                    url,
+                    software_blend=self.station_records[self.selected_index].get("software_blend", False),
+                )
+                self.update_selection()
+            return
         if not self.stations:
+            return
+        if self.tv_player.process.state() != self.tv_player.process.NotRunning:
+            self.tv_resume_timer.start(100)
             return
         if (
             self.mode == "radio"
@@ -1216,7 +1260,88 @@ class RadioWindow(QWidget):
         self.set_logo(name)
         self.update_selection()
 
+    def tv_status(self, message):
+        if self.mode == "tv":
+            self.track_info.setText(message)
+
+    def toggle_tv(self):
+        if self.mode == "tv":
+            self.leave_tv()
+            return
+        try:
+            records = load_tv_stations(BASE_DIR.parent / "tv.m3u")
+            if not records:
+                raise ValueError("Keine RTSP-Sender in tv.m3u")
+        except (OSError, ValueError) as error:
+            self.tv_button.setChecked(False)
+            self.track_info.setText(f"TV-Liste: {error}")
+            return
+        if self.mode == "mpd":
+            self.stop_mpd()
+        if self.mode == "lms" and not self.set_lms_enabled(False):
+            self.tv_button.setChecked(False)
+            self.track_info.setText("LMS konnte nicht gestoppt werden")
+            return
+        if self.mode == "bluetooth" and not self.set_bluetooth_enabled(False):
+            self.tv_button.setChecked(False)
+            self.track_info.setText("Bluetooth konnte nicht gestoppt werden")
+            return
+        self.tv_resume_timer.stop()
+        self.radio_snapshot = (self.station_records, self.selected_index, self.playing_index)
+        self.player.set_state(Gst.State.NULL)
+        while self.gst_bus.pop() is not None:
+            pass
+        self.stop_slideshow(restart_idle_timer=False)
+        self.idle_timer.stop()
+        self.dark_overlay.hide()
+        self.mode = "tv"
+        self.set_lms_view(False)
+        self.station_records = records
+        self.stations = self.station_tuples(records)
+        self.selected_index = min(self.tv_selected_index, len(records) - 1)
+        self.playing_index = None
+        self.tv_button.setChecked(True)
+        self.mode_button.setText("Quelle:\nRadio")
+        self.slideshow_button.setEnabled(False)
+        self.track_info.setText("TV-Sender wählen · Bild HDMI · Ton USB")
+        self.now_station.setText("TV")
+        self.set_logo(self.stations[self.selected_index][0])
+        self.update_selection()
+
+    def leave_tv(self):
+        self.tv_selected_index = self.selected_index
+        self.tv_player.stop()
+        self.station_records, self.selected_index, self.playing_index = self.radio_snapshot
+        self.radio_snapshot = None
+        self.stations = self.station_tuples(self.station_records)
+        self.mode = "radio"
+        self.radio_paused = True
+        self.tv_button.setChecked(False)
+        self.slideshow_button.setEnabled(True)
+        self.mode_button.setText("Quelle:\nRadio")
+        # Wait asynchronously until VLC has released the USB audio stream.
+        self.resume_radio_after_tv()
+        self.reset_idle_timer()
+
+    def resume_radio_after_tv(self):
+        if self.mode != "radio":
+            return
+        if self.tv_player.process.state() != self.tv_player.process.NotRunning:
+            self.tv_resume_timer.start(100)
+            return
+        if self.radio_reload_pending:
+            self.radio_reload_pending = False
+            self.reload_stations()
+        if self.playing_index is not None:
+            self.selected_index = self.playing_index
+        self.playing_index = None
+        self.start_selected_station()
+
     def toggle_mode(self):
+        if self.mode == "tv":
+            self.leave_tv()
+            return
+        self.tv_resume_timer.stop()
         next_mode = {
             "radio": "mpd",
             "mpd": "lms",
@@ -1514,6 +1639,9 @@ class RadioWindow(QWidget):
         return True
 
     def reload_stations(self):
+        if self.mode == "tv":
+            self.radio_reload_pending = True
+            return
         old_records = self.station_records
         selected_id = (
             old_records[self.selected_index]["id"]
@@ -1593,6 +1721,16 @@ class RadioWindow(QWidget):
         else:
             candidate = None
         if candidate is None or not candidate.is_file():
+            if self.mode == "tv":
+                # A readable station tile remains available without a local logo.
+                tile = QPixmap(220, 120)
+                tile.fill(QColor("#1769aa"))
+                painter = QPainter(tile)
+                painter.setPen(Qt.white)
+                painter.setFont(QFont("DejaVu Sans", 18, QFont.Bold))
+                painter.drawText(tile.rect().adjusted(8, 8, -8, -8), Qt.AlignCenter | Qt.TextWordWrap, station_name)
+                painter.end()
+                return tile
             return None
 
         cache_key = str(candidate)
@@ -1730,5 +1868,6 @@ class ShutdownDialog(QDialog):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = RadioWindow()
+    signal.signal(signal.SIGTERM, lambda _signum, _frame: window.close())
     window.showFullScreen()
     sys.exit(app.exec_())
