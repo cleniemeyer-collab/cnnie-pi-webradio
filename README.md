@@ -9,7 +9,12 @@ Web-Senderverwaltung und Immich-Diashow.
 - Senderkarussell mit lokalen Logos
 - Webverwaltung auf Port 8088
 - Radio-Browser- und radio.de-Suche
-- Umschaltung zwischen Webradio, MPD, LMS/Squeezelite und Bluetooth
+- Umschaltung zwischen Webradio, MPD, LMS/Squeezelite, Spotify und Bluetooth
+- QR-Knopf in der Quelle LMS: führt Gäste zur Lyrion-Weboberfläche (`lms_qr.png`)
+- Spotify Connect über Spotify Soloist (`/usr/local/bin/soloist`). Dienstdatei
+  `deploy/soloist.service` nach `~/.config/systemd/user/` kopieren, einmalig
+  `soloist setup-api-key` ausführen, den Dienst nicht aktivieren: die App startet
+  und stoppt ihn. Eine Soloist-Version läuft 90 Tage nach dem Build ab.
 - LMS-Wiedergabe über den lokalen USB-DAC, gesteuert per Handy-App
 - Dunkelmodus
 - Immich-Diashow aus dem Album `WEB Radio`

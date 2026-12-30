@@ -58,6 +58,9 @@ STREAM_STALL_TIMEOUT_SECONDS = 25
 LMS_SERVER_URL = "http://192.168.42.185:9000"
 LMS_PLAYER_ID = "b8:27:eb:eb:19:b4"
 LMS_STATUS_INTERVAL_MS = 2000
+LMS_GUEST_URL = LMS_SERVER_URL + "/material/"
+LMS_QR_FILE = BASE_DIR / "lms_qr.png"
+SPOTIFY_DEVICE_NAME = "Wohnzimmer-Party"
 
 
 class ImmichApiError(Exception):
@@ -534,6 +537,7 @@ class RadioWindow(QWidget):
         self.update_selection()
         self.set_bluetooth_enabled(False)
         self.set_lms_enabled(False)
+        self.set_spotify_enabled(False)
 
         self.idle_timer = QTimer(self)
         self.idle_timer.setSingleShot(True)
@@ -668,6 +672,20 @@ class RadioWindow(QWidget):
         self.lms_cover.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.lms_cover.hide()
         chooser.addWidget(self.lms_cover, 1)
+
+        self.lms_qr = QLabel()
+        self.lms_qr.setObjectName("lmsQr")
+        self.lms_qr.setAlignment(Qt.AlignCenter)
+        self.lms_qr.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.lms_qr.hide()
+        chooser.addWidget(self.lms_qr, 1)
+        self.lms_qr_button = QPushButton("QR")
+        self.lms_qr_button.setObjectName("modeButton")
+        self.lms_qr_button.setCheckable(True)
+        self.lms_qr_button.setFixedWidth(64 if self.compact_layout else 110)
+        self.lms_qr_button.toggled.connect(self.show_lms_qr)
+        self.lms_qr_button.hide()
+        chooser.addWidget(self.lms_qr_button, 0, Qt.AlignVCenter)
 
         root.addWidget(self.carousel, 1)
 
@@ -959,6 +977,7 @@ class RadioWindow(QWidget):
         self.tv_player.shutdown()
         self.set_bluetooth_enabled(False)
         self.set_lms_enabled(False)
+        self.set_spotify_enabled(False)
         self.idle_timer.stop()
         self.stop_slideshow(restart_idle_timer=False)
         for loader in tuple(self.slideshow_loaders):
@@ -976,7 +995,7 @@ class RadioWindow(QWidget):
             self.web_player_server = None
 
     def reset_idle_timer(self):
-        if self.mode == "tv":
+        if self.mode == "tv" or self.lms_qr_button.isChecked():
             self.idle_timer.stop()
             return
         if not self.dark_overlay.isVisible() and not self.slideshow_overlay.isVisible():
@@ -1238,6 +1257,8 @@ class RadioWindow(QWidget):
                 self.stop_mpd()
             elif self.mode == "lms":
                 self.set_lms_enabled(False)
+            elif self.mode == "spotify":
+                self.set_spotify_enabled(False)
             self.set_bluetooth_enabled(False)
             self.mode = "radio"
             self.set_lms_view(False)
@@ -1281,6 +1302,10 @@ class RadioWindow(QWidget):
         if self.mode == "lms" and not self.set_lms_enabled(False):
             self.tv_button.setChecked(False)
             self.track_info.setText("LMS konnte nicht gestoppt werden")
+            return
+        if self.mode == "spotify" and not self.set_spotify_enabled(False):
+            self.tv_button.setChecked(False)
+            self.track_info.setText("Spotify konnte nicht gestoppt werden")
             return
         if self.mode == "bluetooth" and not self.set_bluetooth_enabled(False):
             self.tv_button.setChecked(False)
@@ -1345,7 +1370,8 @@ class RadioWindow(QWidget):
         next_mode = {
             "radio": "mpd",
             "mpd": "lms",
-            "lms": "bluetooth",
+            "lms": "spotify",
+            "spotify": "bluetooth",
             "bluetooth": "radio",
         }.get(self.mode, "radio")
 
@@ -1353,10 +1379,13 @@ class RadioWindow(QWidget):
             self.stop_mpd()
         elif self.mode == "lms":
             self.set_lms_enabled(False)
+        elif self.mode == "spotify":
+            self.set_spotify_enabled(False)
 
         self.player.set_state(Gst.State.NULL)
         bluetooth_ready = self.set_bluetooth_enabled(next_mode == "bluetooth")
         lms_ready = self.set_lms_enabled(next_mode == "lms")
+        spotify_ready = next_mode != "spotify" or self.set_spotify_enabled(True)
         self.mode = next_mode
         self.set_lms_view(next_mode == "lms")
 
@@ -1371,6 +1400,11 @@ class RadioWindow(QWidget):
             self.now_station.setText("LMS")
             self.track_info.setText("LMS bereit – Wiedergabe über Handy-App steuern")
             self.update_lms_status()
+        elif next_mode == "spotify":
+            self.mode_button.setText("Quelle:\nSpotify")
+            self.now_station.setText("Spotify")
+            self.track_info.setText(f"In Spotify „{SPOTIFY_DEVICE_NAME}“ als Gerät wählen")
+            self.set_logo("Spotify")
         elif next_mode == "bluetooth":
             self.mode_button.setText("Quelle:\nBluetooth")
             self.now_station.setText("Bluetooth")
@@ -1390,17 +1424,37 @@ class RadioWindow(QWidget):
         elif not lms_ready:
             action = "gestartet" if next_mode == "lms" else "gestoppt"
             self.track_info.setText(f"LMS-Player konnte nicht {action} werden")
+        elif not spotify_ready:
+            self.track_info.setText("Spotify konnte nicht gestartet werden")
         self.update_selection()
 
     def set_lms_view(self, enabled):
         for button in self.station_buttons:
             button.setVisible(not enabled)
+        self.lms_qr_button.setChecked(False)
+        self.lms_qr_button.setVisible(enabled)
         self.lms_cover.setVisible(enabled)
         self.now_logo.setVisible(not enabled)
         if not enabled:
             self.lms_cover_url = ""
             self.lms_cover.setPixmap(QPixmap())
             self.lms_cover.setText("Kein Albumcover verfügbar")
+
+    def show_lms_qr(self, visible):
+        """Zeigt statt des Covers den QR-Code zur Lyrion-Weboberfläche."""
+        self.lms_qr_button.setText("Cover" if visible else "QR")
+        if visible:
+            pixmap = QPixmap(str(LMS_QR_FILE))
+            if pixmap.isNull():
+                self.lms_qr.setText(LMS_GUEST_URL)
+            else:
+                # Ganzzahlig skalieren, damit die Module scharf bleiben.
+                space = min(self.lms_cover.width(), self.lms_cover.height())
+                size = max(1, space // pixmap.width()) * pixmap.width()
+                self.lms_qr.setPixmap(pixmap.scaled(size, size, Qt.KeepAspectRatio, Qt.FastTransformation))
+        self.lms_cover.setVisible(not visible and self.mode == "lms")
+        self.lms_qr.setVisible(visible)
+        self.reset_idle_timer()
 
     def update_lms_status(self):
         if self.mode != "lms":
@@ -1482,6 +1536,16 @@ class RadioWindow(QWidget):
             )
             return False
         return True
+
+    @staticmethod
+    def set_spotify_enabled(enabled):
+        command = ["systemctl", "--user", "start" if enabled else "stop", "soloist.service"]
+        try:
+            result = subprocess.run(command, check=False, timeout=10)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            print(f"Spotify-Umschaltung fehlgeschlagen: {error}", file=sys.stderr)
+            return False
+        return result.returncode == 0
 
     @staticmethod
     def set_bluetooth_enabled(enabled):

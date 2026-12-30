@@ -1,0 +1,16 @@
+[Unit]
+Description=Spotify Soloist (Wohnzimmer-Party)
+After=pipewire.service wireplumber.service
+Wants=pipewire.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+ExecStart=/usr/local/bin/soloist -n "Wohnzimmer-Party" -d alsa_output.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-00.analog-stereo --cache-size 1024
+Restart=on-failure
+RestartSec=10
+# 10 = Version abgelaufen (90 Tage), dann neue Version laden
+RestartPreventExitStatus=10
+
+[Install]
+WantedBy=default.target
