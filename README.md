@@ -15,6 +15,8 @@ Web-Senderverwaltung und Immich-Diashow.
   `deploy/soloist.service` nach `~/.config/systemd/user/` kopieren, einmalig
   `soloist setup-api-key` ausführen, den Dienst nicht aktivieren: die App startet
   und stoppt ihn. Eine Soloist-Version läuft 90 Tage nach dem Build ab.
+  Titel und Albumcover kommen über `soloist ctl trace` (`spotify_status.py`);
+  dafür muss der Dienst mit `--ws 127.0.0.1:0` laufen (nur lokal erreichbar).
 - LMS-Wiedergabe über den lokalen USB-DAC, gesteuert per Handy-App
 - Dunkelmodus
 - Immich-Diashow aus dem Album `WEB Radio`

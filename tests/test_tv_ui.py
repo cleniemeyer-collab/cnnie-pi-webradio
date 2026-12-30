@@ -29,7 +29,8 @@ class TvUiTests(unittest.TestCase):
                    patch.object(webradio.Gst.ElementFactory, 'make', return_value=self.gst),
                    patch.object(webradio.RadioWindow, 'set_bluetooth_enabled', return_value=True),
                    patch.object(webradio.RadioWindow, 'set_lms_enabled', return_value=True),
-                   patch.object(webradio.RadioWindow, 'set_spotify_enabled', return_value=True)]
+                   patch.object(webradio.RadioWindow, 'set_spotify_enabled', return_value=True),
+                   patch.object(webradio.SpotifyStatus, '_connect')]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)

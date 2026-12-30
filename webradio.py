@@ -44,6 +44,7 @@ from web_admin import RadioAdminServer
 from web_player_server import WebPlayerServer
 from tv_stations import load_tv_stations
 from tv_player import TvPlayer
+from spotify_status import SpotifyStatus
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -497,6 +498,10 @@ class RadioWindow(QWidget):
         self.current_artist = ""
         self.current_title = ""
         self.lms_cover_url = ""
+        self.spotify_cover_url = ""
+        self.spotify_status = SpotifyStatus(self)
+        self.spotify_status.track.connect(self.show_spotify_track)
+        self.spotify_status.cover.connect(self.show_spotify_cover)
         self.slideshow_loader = None
         self.slideshow_loaders = set()
         self.slideshow_pixmap = None
@@ -687,6 +692,13 @@ class RadioWindow(QWidget):
         self.spotify_info.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.spotify_info.hide()
         chooser.addWidget(self.spotify_info, 1)
+
+        self.spotify_cover = QLabel()
+        self.spotify_cover.setObjectName("spotifyCover")
+        self.spotify_cover.setAlignment(Qt.AlignCenter)
+        self.spotify_cover.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.spotify_cover.hide()
+        chooser.addWidget(self.spotify_cover, 1)
 
         self.lms_qr = QLabel()
         self.lms_qr.setObjectName("lmsQr")
@@ -990,6 +1002,7 @@ class RadioWindow(QWidget):
     def stop_background_tasks(self):
         self.tv_resume_timer.stop()
         self.tv_player.shutdown()
+        self.spotify_status.stop()
         self.set_bluetooth_enabled(False)
         self.set_lms_enabled(False)
         self.set_spotify_enabled(False)
@@ -1447,7 +1460,14 @@ class RadioWindow(QWidget):
         spotify = self.mode == "spotify"
         for button in self.station_buttons:
             button.setVisible(not enabled and not spotify)
+        self.spotify_cover_url = ""
+        self.spotify_cover.hide()
+        self.spotify_cover.setPixmap(QPixmap())
         self.spotify_info.setVisible(spotify)
+        if spotify:
+            self.spotify_status.start()
+        else:
+            self.spotify_status.stop()
         self.lms_qr_button.setChecked(False)
         self.lms_qr_button.setVisible(enabled)
         self.lms_cover.setVisible(enabled)
@@ -1456,6 +1476,34 @@ class RadioWindow(QWidget):
             self.lms_cover_url = ""
             self.lms_cover.setPixmap(QPixmap())
             self.lms_cover.setText("Kein Albumcover verfügbar")
+
+    def show_spotify_track(self, title, artist, cover_url):
+        if self.mode != "spotify":
+            return
+        self.spotify_cover_url = cover_url
+        self.track_info.setText(
+            " — ".join(value for value in (title, artist) if value)
+            or "Spotify – Musik am Handy auswählen"
+        )
+        if not cover_url:
+            self.spotify_cover.hide()
+            self.spotify_info.show()
+
+    def show_spotify_cover(self, url, data):
+        # Bis das neue Cover da ist, bleibt das alte stehen; verspätete verfallen.
+        if self.mode != "spotify" or url != self.spotify_cover_url:
+            return
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(data):
+            self.spotify_cover.hide()
+            self.spotify_info.show()
+            return
+        area = self.spotify_cover if self.spotify_info.isHidden() else self.spotify_info
+        self.spotify_cover.setPixmap(
+            pixmap.scaled(area.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        )
+        self.spotify_info.hide()
+        self.spotify_cover.show()
 
     def show_lms_qr(self, visible):
         """Zeigt statt des Covers den QR-Code zur Lyrion-Weboberfläche."""

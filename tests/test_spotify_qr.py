@@ -1,4 +1,5 @@
 """Quelle Spotify und QR-Knopf, ohne Dienste oder Ton anzufassen."""
+import json
 import unittest
 from unittest.mock import patch
 from tests import test_tv_ui
@@ -62,6 +63,66 @@ class SpotifyQrTests(unittest.TestCase):
         self.assertFalse(any(b.isHidden() for b in w.station_buttons))
         self.assertFalse(w.now_logo.isHidden())
         self.assertTrue(w.spotify_info.isHidden())
+
+    @staticmethod
+    def png():
+        from PyQt5.QtCore import QBuffer
+        from PyQt5.QtGui import QPixmap
+        pixmap = QPixmap(64, 64)
+        pixmap.fill()
+        buffer = QBuffer()
+        buffer.open(QBuffer.WriteOnly)
+        pixmap.save(buffer, 'PNG')
+        return bytes(buffer.data())
+
+    @staticmethod
+    def state(title, active=True):
+        return '1 ' + json.dumps({
+            'type': 'playback_state', 'is_active': active, 'item': {'decorations': {
+                'identity': {'name': title},
+                'visual_identity': {'cover': [{'size': 'large', 'url': f'https://img.test/{title}'}]},
+                'creators': [{'entity': {'decorations': {'identity': {'name': 'Band'}}}}]}}})
+
+    def test_spotify_cover_follows_playback(self):
+        w = self.window
+        with patch('spotify_status.threading.Thread'):
+            w.mode = 'spotify'
+            w.set_lms_view(False)
+            status = w.spotify_status
+            status.handle_line(self.state('Alt', active=False))
+            self.assertFalse(w.spotify_info.isHidden())
+            status.handle_line(self.state('Eins'))
+            self.assertEqual(w.track_info.text(), 'Eins — Band')
+            status.cover.emit('https://img.test/Eins', self.png())
+            self.assertFalse(w.spotify_cover.isHidden())
+            self.assertTrue(w.spotify_info.isHidden())
+            status.handle_line(self.state('Zwei'))
+            before = w.spotify_cover.pixmap().cacheKey()
+            status.cover.emit('https://img.test/Eins', self.png())
+            self.assertEqual(w.spotify_cover.pixmap().cacheKey(), before)
+            status.handle_line('2 {"type":"playback_changed","status":"paused"}')
+            self.assertFalse(w.spotify_cover.isHidden())
+            status.handle_line('kein json {')
+            status.handle_line('3 {"type":"device_changed","is_active":false}')
+            self.assertTrue(w.spotify_cover.isHidden())
+            self.assertFalse(w.spotify_info.isHidden())
+            self.assertIn('Handy', w.track_info.text())
+
+    def test_spotify_bad_cover_and_leaving(self):
+        w = self.window
+        with patch('spotify_status.threading.Thread'):
+            w.mode = 'spotify'
+            w.set_lms_view(False)
+            w.spotify_status.handle_line(self.state('Eins'))
+            w.spotify_status.cover.emit('https://img.test/Eins', b'')
+            self.assertFalse(w.spotify_info.isHidden())
+            self.assertEqual(w.track_info.text(), 'Eins — Band')
+            w.mode = 'radio'
+            w.set_lms_view(False)
+            self.assertFalse(w.spotify_status.running)
+            w.spotify_status.cover.emit('https://img.test/Eins', self.png())
+            self.assertTrue(w.spotify_cover.isHidden())
+            self.assertTrue(w.spotify_info.isHidden())
 
 
 if __name__ == '__main__':
