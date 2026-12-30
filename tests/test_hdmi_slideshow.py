@@ -33,6 +33,9 @@ class HdmiSlideshowTests(unittest.TestCase):
         p = patch.object(hdmi_slideshow.HdmiSlideshow, 'wake_output')
         self.wake = p.start()
         self.addCleanup(p.stop)
+        p = patch.object(webradio, 'HDMI_ALBUMS_FILE', base / 'albums.json')
+        p.start()
+        self.addCleanup(p.stop)
         test_tv_ui.TvUiTests.setUp(self)
         self.show = self.window.hdmi_slideshow
         self.show.new_loader = MagicMock(side_effect=lambda: MagicMock())
@@ -99,6 +102,15 @@ class HdmiSlideshowTests(unittest.TestCase):
             self.show.refresh_caption()
             write.assert_called_once()
 
+    def test_loader_merges_albums_and_falls_back(self):
+        albums = [{'id': 'a', 'albumName': 'A'}, {'id': 'b', 'albumName': 'B'}, {'id': 'w', 'albumName': 'WEB Radio'}]
+        photos = {'a': [{'id': '1'}, {'id': '2'}], 'b': [{'id': '2'}, {'id': '3'}], 'w': [{'id': '9'}]}
+        for selection, expected in ((('a', 'b'), ['1', '2', '3']), ((), ['9']), (('weg',), ['9'])):
+            loader = webradio.ImmichSlideshowLoader(self.base, album_ids=selection)
+            with patch.object(loader, 'request_json', return_value=albums), \
+                    patch.object(loader, 'load_album_assets', side_effect=lambda _u, _k, album: photos[album]):
+                self.assertEqual([x['id'] for x in loader.load_assets('', '')], expected)
+
     def test_loader_waits_when_offline(self):
         config = self.base / 'immich.json'
         config.write_text('{"immich_url": "http://x", "api_key": "k"}')
@@ -131,8 +143,8 @@ class HdmiSlideshowTests(unittest.TestCase):
         def get(path):
             return urllib.request.urlopen(base + path, timeout=5).read().decode()
 
-        def post(value):
-            urllib.request.urlopen(base + '/api/slideshow', data=f'on={value}'.encode(), timeout=5).read()
+        def post(value, path='/api/slideshow', name='on'):
+            urllib.request.urlopen(base + path, data=f'{name}={value}'.encode(), timeout=5).read()
             for _ in range(20):
                 self.app.processEvents()
                 time.sleep(0.01)
@@ -144,6 +156,39 @@ class HdmiSlideshowTests(unittest.TestCase):
         post(1)
         self.assertTrue(self.show.running)
         self.wake.assert_called_once()
+        loader = self.show.loader
+        post('1', '/api/slideshow/step', 'direction')
+        loader.navigate.assert_called_once_with(1)
+        a, b = 'a' * 36, 'b' * 36
+        post(f'{a}&album={b}', '/api/slideshow/albums', 'album')
+        loader.stop.assert_called_once()
+        self.assertIsNot(self.show.loader, loader)
+        self.assertEqual(w.hdmi_albums, [a, b])
+        self.assertEqual(w.load_hdmi_albums(), [a, b])
+        for value, path, name in (('', '/api/slideshow/albums', 'album'),
+                                  ('../x', '/api/slideshow/albums', 'album'),
+                                  ('5', '/api/slideshow/step', 'direction')):
+            with self.assertRaises(urllib.error.HTTPError):
+                post(value, path, name)
+        (self.base / 'immich_config.json').write_text('{"immich_url": "http://x", "api_key": "geheim"}')
+        documents = [{'id': a, 'albumName': 'Zoo', 'assetCount': 3}, {'id': b, 'albumName': 'Leer', 'assetCount': 0},
+                     {'id': 'c' * 36, 'albumName': 'WEB Radio', 'assetCount': 2}]
+        real = urllib.request.urlopen
+
+        def fake(target, *args, **kwargs):
+            if isinstance(target, str):
+                return real(target, *args, **kwargs)
+            answer = MagicMock()
+            answer.__enter__.return_value.read.return_value = json.dumps(documents)
+            return answer
+        with patch('web_admin.urllib.request.urlopen', fake):
+            text = get('/api/slideshow/albums')
+            self.assertNotIn('geheim', text)
+            self.assertEqual([(x['name'], x['selected']) for x in json.loads(text)['albums']],
+                             [('Zoo', True), ('WEB Radio', False)])
+            w.hdmi_albums = []
+            self.assertEqual([x['name'] for x in json.loads(get('/api/slideshow/albums'))['albums']
+                              if x['selected']], ['WEB Radio'])
         post(0)
         self.assertFalse(self.show.running)
         with self.assertRaises(urllib.error.HTTPError):

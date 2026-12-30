@@ -1,5 +1,6 @@
 import ipaddress
 import json
+import re
 import logging
 import mimetypes
 import threading
@@ -444,39 +445,93 @@ PAGE_TEMPLATE_USER = """<!doctype html><html lang="de"><head><meta charset="utf-
 <script>__SCRIPT__</script></main></body></html>"""
 
 
+ALBUM_ID = re.compile(r"[0-9a-fA-F-]{36}")
 SLIDESHOW_PAGE = """<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diashow auf dem Fernseher</title>
 <style>
 body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
-  justify-content:center; gap:28px; background:#111418; color:#f5f7fb;
+  justify-content:safe center; gap:24px; padding:24px 0; box-sizing:border-box; background:#111418; color:#f5f7fb;
   font-family:system-ui,sans-serif; text-align:center; }
 h1 { font-size:1.6rem; margin:0 16px; }
 button { width:min(80vw,340px); min-height:120px; border:0; border-radius:28px; color:#fff;
   background:#1769aa; font-size:1.7rem; font-weight:bold; }
 button.on { background:#c52f3c; }
 button:disabled { background:#334258; }
+.steps { display:flex; gap:16px; width:min(80vw,340px); }
+.steps button { min-height:84px; font-size:1.2rem; background:#287a58; }
+details { width:min(88vw,420px); text-align:left; }
+summary { padding:14px 0; font-size:1.2rem; font-weight:bold; cursor:pointer; }
+label { display:flex; align-items:center; gap:14px; min-height:48px; border-top:1px solid #334258; }
+label input { width:26px; height:26px; flex:none; }
+label span { flex:1; overflow-wrap:anywhere; }
+label small { color:#c5ccda; }
+#apply { width:100%; min-height:72px; margin:14px 0 28px; font-size:1.3rem; }
 p { margin:0 16px; color:#c5ccda; font-size:1.1rem; min-height:1.5em; }
 </style></head><body>
 <h1>Diashow auf dem Fernseher</h1>
 <button id="switch" disabled>…</button>
 <p id="status" role="status"></p>
+<div class="steps">
+<button id="back" disabled>◀ Zurück</button>
+<button id="next" disabled>Nächstes ▶</button>
+</div>
+<details id="albums"><summary>Alben auswählen</summary>
+<div id="list">Alben werden geladen …</div>
+<button id="apply" disabled>Übernehmen</button>
+</details>
 <script>
 const button = document.getElementById("switch"), status = document.getElementById("status");
+const back = document.getElementById("back"), next = document.getElementById("next");
+const list = document.getElementById("list"), apply = document.getElementById("apply");
 let running = false, busy = false;
+const send = async (path, fields) => {
+  const answer = await fetch(path, {method: "POST", body: new URLSearchParams(fields)});
+  if (!answer.ok) throw new Error(answer.status);
+};
+const step = direction => send("/api/slideshow/step", {direction}).catch(refresh);
+back.onclick = () => step("-1");
+next.onclick = () => step("1");
+const chosen = () => [...list.querySelectorAll("input:checked")].map(box => ["album", box.value]);
+document.getElementById("albums").ontoggle = async event => {
+  if (!event.target.open) return;
+  apply.disabled = true; apply.textContent = "Übernehmen";
+  list.textContent = "Alben werden geladen …";
+  try {
+    const answer = await (await fetch("/api/slideshow/albums", {cache: "no-store"})).json();
+    if (!answer.ok) throw new Error(answer.error);
+    list.replaceChildren(...answer.albums.map(album => {
+      const label = document.createElement("label"), box = document.createElement("input");
+      const name = document.createElement("span"), count = document.createElement("small");
+      box.type = "checkbox"; box.value = album.id; box.checked = album.selected;
+      name.textContent = album.name; count.textContent = album.count;
+      label.append(box, name, count);
+      return label;
+    }));
+  } catch (error) { list.textContent = "Die Alben sind gerade nicht erreichbar."; }
+};
+list.onchange = () => { apply.disabled = !chosen().length; apply.textContent = "Übernehmen"; };
+apply.onclick = async () => {
+  apply.disabled = true;
+  try {
+    await send("/api/slideshow/albums", chosen());
+    apply.textContent = "Übernommen ✓";
+  } catch (error) { apply.textContent = "Fehler, bitte noch mal"; apply.disabled = false; }
+};
 async function refresh() {
   try {
     const state = await (await fetch("/api/slideshow", {cache: "no-store"})).json();
     if (busy) return;
     running = state.running;
     button.disabled = !state.available;
+    back.disabled = next.disabled = !running;
     button.className = running ? "on" : "";
     button.textContent = running ? "Ausschalten" : "Einschalten";
     status.textContent = !state.available ? "Gerade läuft Fernsehen."
       : running ? "Die Diashow läuft." : "Die Diashow ist aus.";
   } catch (error) {
-    button.disabled = true;
+    button.disabled = back.disabled = next.disabled = true;
     status.textContent = "Der Player ist gerade nicht erreichbar.";
   }
 }
@@ -576,7 +631,7 @@ class RadioAdminServer:
                     self.send_json({"ok": True, "stations": self.station_payload()})
                 elif parsed.path == "/api/search":
                     self.api_search(query.get("q", [""])[0])
-                elif parsed.path in ("/tv", "/api/slideshow"):
+                elif parsed.path in ("/tv", "/api/slideshow", "/api/slideshow/albums"):
                     self.slideshow_get(parsed.path)
                 elif parsed.path == "/api/login-status":
                     self.api_login_status()
@@ -650,8 +705,8 @@ class RadioAdminServer:
                         self.get_store(writable=True).move_station(form.get("id", [""])[0], form.get("direction", [""])[0])
                         self.changed()
                         self.send_json({"ok": True, "message": "Reihenfolge gespeichert."})
-                    elif parsed.path == "/api/slideshow":
-                        self.slideshow_set(form)
+                    elif parsed.path in ("/api/slideshow", "/api/slideshow/step", "/api/slideshow/albums"):
+                        self.slideshow_set(parsed.path, form)
                     elif parsed.path == "/api/web-auth/toggle":
                         self.api_auth_toggle(form)
                     elif parsed.path == "/api/web-auth/password":
@@ -682,13 +737,48 @@ class RadioAdminServer:
                 elif self.require_local_auth_admin():
                     if path == "/tv":
                         self.send_html(SLIDESHOW_PAGE)
+                    elif path == "/api/slideshow/albums":
+                        self.slideshow_albums()
                     else:
                         self.send_json({"ok": True, **owner.slideshow.state()})
 
-            def slideshow_set(self, form):
+            def slideshow_albums(self):
+                try:
+                    selected = set(owner.slideshow.albums())
+                    albums = [
+                        {"id": album["id"], "name": str(album.get("albumName") or "").strip() or "Ohne Namen",
+                         "count": album.get("assetCount", 0)}
+                        for album in self.immich_albums() if album.get("assetCount")
+                    ]
+                except (OSError, ValueError, KeyError) as error:
+                    LOGGER.warning("Immich-Alben nicht abrufbar: %s", error)
+                    self.send_json({"ok": False, "error": "Alben nicht erreichbar."}, status=503)
+                    return
+                if not any(album["id"] in selected for album in albums):
+                    selected = {album["id"] for album in albums if album["name"] == "WEB Radio"}
+                for album in albums:
+                    album["selected"] = album["id"] in selected
+                albums.sort(key=lambda album: (not album["selected"], album["name"].casefold()))
+                self.send_json({"ok": True, "albums": albums})
+
+            def slideshow_set(self, path, form):
                 if owner.slideshow is None:
                     self.send_error(404)
-                elif self.require_local_auth_admin():
+                elif not self.require_local_auth_admin():
+                    return
+                elif path == "/api/slideshow/step":
+                    value = form.get("direction", [""])[0]
+                    if value not in ("-1", "1"):
+                        raise ValueError("Ungültige Richtung.")
+                    owner.slideshow.step(int(value))
+                    self.send_json({"ok": True})
+                elif path == "/api/slideshow/albums":
+                    albums = form.get("album", [])
+                    if not albums or not all(ALBUM_ID.fullmatch(album) for album in albums):
+                        raise ValueError("Ungültige Albumauswahl.")
+                    owner.slideshow.select_albums(albums)
+                    self.send_json({"ok": True})
+                else:
                     value = form.get("on", [""])[0]
                     if value not in ("0", "1"):
                         raise ValueError("Ungültiger Schalterwert.")
@@ -732,22 +822,25 @@ class RadioAdminServer:
                     ],
                 })
 
+            def immich_albums(self):
+                config_path = owner.base_dir / "immich_config.json"
+                config = json.loads(config_path.read_text(encoding="utf-8"))
+                base_url = str(config.get("immich_url", "")).strip().rstrip("/")
+                api_key = str(config.get("api_key", "")).strip()
+                if not base_url or not api_key:
+                    raise ValueError("Immich-Konfiguration fehlt.")
+                request = urllib.request.Request(
+                    base_url + "/api/albums",
+                    headers={"x-api-key": api_key, "Accept": "application/json"},
+                )
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    return json.loads(response.read())
+
             def api_auth_albums(self):
                 if not self.require_local_auth_admin():
                     return
                 try:
-                    config_path = owner.base_dir / "immich_config.json"
-                    config = json.loads(config_path.read_text(encoding="utf-8"))
-                    base_url = str(config.get("immich_url", "")).strip().rstrip("/")
-                    api_key = str(config.get("api_key", "")).strip()
-                    if not base_url or not api_key:
-                        raise ValueError("Immich-Konfiguration fehlt.")
-                    request = urllib.request.Request(
-                        base_url + "/api/albums",
-                        headers={"x-api-key": api_key, "Accept": "application/json"},
-                    )
-                    with urllib.request.urlopen(request, timeout=15) as response:
-                        documents = json.loads(response.read())
+                    documents = self.immich_albums()
                     albums = sorted(
                         (str(album.get("albumName", "")).strip() for album in documents),
                         key=str.casefold,

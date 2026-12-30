@@ -53,6 +53,7 @@ STATION_FILE = BASE_DIR / "radio_station_list.csv"
 STATION_JSON_FILE = BASE_DIR / "radio_station_list.json"
 LOGO_DIR = BASE_DIR / "logos"
 IMMICH_CONFIG_FILE = BASE_DIR / "immich_config.json"
+HDMI_ALBUMS_FILE = BASE_DIR / "hdmi_slideshow.json"
 SLIDESHOW_IDLE_MS = 2 * 60 * 1000
 SLIDE_DURATION_SECONDS = 90
 HDMI_SLIDE_DURATION_SECONDS = 20
@@ -81,10 +82,11 @@ class ImmichSlideshowLoader(QThread):
     image_received = pyqtSignal(bytes, object)
     status_received = pyqtSignal(str)
 
-    def __init__(self, config_file, parent=None, duration=SLIDE_DURATION_SECONDS):
+    def __init__(self, config_file, parent=None, duration=SLIDE_DURATION_SECONDS, album_ids=()):
         super().__init__(parent)
         self.config_file = config_file
         self.duration = duration
+        self.album_ids = frozenset(album_ids)
         self.stop_event = threading.Event()
         self.control_event = threading.Event()
         self.control_lock = threading.Lock()
@@ -134,14 +136,23 @@ class ImmichSlideshowLoader(QThread):
 
     def load_assets(self, base_url, api_key):
         albums = self.request_json(base_url + "/api/albums", api_key)
-        album = next(
-            (item for item in albums if item.get("albumName") == "WEB Radio"),
-            None,
-        )
-        if album is None:
+        # Ohne (noch vorhandene) Auswahl gilt das Standardalbum.
+        chosen = [item["id"] for item in albums if item["id"] in self.album_ids] or [
+            item["id"] for item in albums if item.get("albumName") == "WEB Radio"
+        ][:1]
+        if not chosen:
             raise ValueError("Immich-Album WEB Radio nicht gefunden")
+        records = {}
+        for album_id in chosen:
+            if self.stop_event.is_set():
+                break
+            for record in self.load_album_assets(base_url, api_key, album_id):
+                records[record["id"]] = record
+        if not records:
+            raise ValueError("Die gewählten Immich-Alben enthalten keine Bilder")
+        return list(records.values())
 
-        album_id = album["id"]
+    def load_album_assets(self, base_url, api_key, album_id):
         details_url = base_url + "/api/albums/" + urllib.parse.quote(album_id)
         details = self.request_json(details_url, api_key)
         print(
@@ -191,8 +202,6 @@ class ImmichSlideshowLoader(QThread):
             if not next_page or not items:
                 break
             page = int(next_page)
-        if not asset_records:
-            raise ValueError("Immich-Album WEB Radio enthält keine Bilder")
         print(
             f"Immich API: POST {search_url} -> {len(asset_records)} Album-Bilder geladen",
             file=sys.stderr,
@@ -379,7 +388,7 @@ class ImmichSlideshowLoader(QThread):
                 }
         except (ImmichApiError, OSError, ValueError, KeyError, urllib.error.URLError) as error:
             if stage == "Albumdaten":
-                message = "Album WEB Radio konnte nicht geladen werden: " + str(error)
+                message = "Immich-Album konnte nicht geladen werden: " + str(error)
             elif stage == "Vorschaubild":
                 message = "Vorschaubild konnte nicht geladen werden: " + str(error)
             else:
@@ -484,6 +493,15 @@ class HdmiSlideshowSwitch:
         return {"running": self.window.hdmi_slideshow.running,
                 "available": self.window.mode != "tv"}
 
+    def albums(self):
+        return list(self.window.hdmi_albums)
+
+    def step(self, direction):
+        self.window.hdmi_step_requested.emit(direction)
+
+    def select_albums(self, album_ids):
+        self.window.hdmi_albums_requested.emit(album_ids)
+
     def switch(self, enabled):
         self.window.hdmi_slideshow_requested.emit(enabled)
 
@@ -491,6 +509,8 @@ class HdmiSlideshowSwitch:
 class RadioWindow(QWidget):
     stations_changed = pyqtSignal()
     hdmi_slideshow_requested = pyqtSignal(bool)
+    hdmi_step_requested = pyqtSignal(int)
+    hdmi_albums_requested = pyqtSignal(list)
 
     def __init__(self):
         super().__init__()
@@ -523,9 +543,11 @@ class RadioWindow(QWidget):
         self.spotify_status = SpotifyStatus(self)
         self.spotify_status.track.connect(self.show_spotify_track)
         self.spotify_status.cover.connect(self.show_spotify_cover)
+        self.hdmi_albums = self.load_hdmi_albums()
         self.hdmi_slideshow = HdmiSlideshow(
             lambda: ImmichSlideshowLoader(
-                IMMICH_CONFIG_FILE, self, duration=HDMI_SLIDE_DURATION_SECONDS
+                IMMICH_CONFIG_FILE, self, duration=HDMI_SLIDE_DURATION_SECONDS,
+                album_ids=self.hdmi_albums,
             ),
             self.hdmi_caption,
             self,
@@ -565,6 +587,8 @@ class RadioWindow(QWidget):
         self.web_server = None
         self.stations_changed.connect(self.reload_stations)
         self.hdmi_slideshow_requested.connect(self.set_hdmi_slideshow)
+        self.hdmi_step_requested.connect(self.hdmi_slideshow.navigate)
+        self.hdmi_albums_requested.connect(self.set_hdmi_albums)
 
         self.build_ui()
         self.apply_style()
@@ -1069,6 +1093,27 @@ class RadioWindow(QWidget):
             self.start_slideshow()
         elif dialog.choice == "tv":
             self.set_hdmi_slideshow(not self.hdmi_slideshow.running)
+
+    @staticmethod
+    def load_hdmi_albums():
+        try:
+            albums = json.loads(HDMI_ALBUMS_FILE.read_text(encoding="utf-8"))["albums"]
+            return [str(album_id) for album_id in albums]
+        except FileNotFoundError:
+            return []
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"Albumauswahl nicht lesbar: {error}", file=sys.stderr)
+            return []
+
+    def set_hdmi_albums(self, album_ids):
+        self.hdmi_albums = album_ids
+        try:
+            temporary = HDMI_ALBUMS_FILE.with_suffix(".tmp")
+            temporary.write_text(json.dumps({"albums": album_ids}), encoding="utf-8")
+            temporary.replace(HDMI_ALBUMS_FILE)
+        except OSError as error:
+            print(f"Albumauswahl nicht gespeichert: {error}", file=sys.stderr)
+        self.hdmi_slideshow.reload()
 
     def set_hdmi_slideshow(self, enabled):
         if not enabled:

@@ -77,12 +77,32 @@ class HdmiSlideshow(QObject):
         self.loaders.add(loader)
         loader.start()
 
+    def reload(self):
+        """Lädt die Fotos neu, etwa nach einer anderen Albumauswahl."""
+        if not self.running:
+            return
+        self.retry_timer.stop()
+        loader, self.loader = self.loader, None
+        if loader is not None:
+            loader.stop()
+        self.photo = None
+        self.info = "Fotos werden geladen …"
+        self.render()
+        self.load()
+
+    def navigate(self, direction):
+        if self.running and self.loader is not None:
+            self.loader.navigate(direction)
+
     def loader_finished(self, loader):
         self.loaders.discard(loader)
         loader.deleteLater()
         if self.loader is loader:
             self.loader = None
             if self.running:
+                if self.photo is None:
+                    self.info = "Fotos konnten nicht geladen werden, neuer Versuch folgt"
+                    self.render()
                 self.retry_timer.start(RETRY_MS)
 
     def stop(self):

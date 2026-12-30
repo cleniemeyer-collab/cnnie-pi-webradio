@@ -1,5 +1,7 @@
 immich_config.json
 web_auth_config.json
+hdmi_slideshow.json
+hdmi_slideshow.tmp
 user_stations/
 .web_auth_*.tmp
 __pycache__/
