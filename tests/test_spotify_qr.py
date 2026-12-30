@@ -49,6 +49,20 @@ class SpotifyQrTests(unittest.TestCase):
         self.assertTrue(w.lms_cover.isHidden())
         self.assertTrue(w.idle_timer.isActive())
 
+    def test_spotify_hides_station_logos(self):
+        w = self.window
+        with patch.object(w, 'update_lms_status'):
+            w.mode = 'lms'
+            w.toggle_mode()
+            self.assertEqual(w.mode, 'spotify')
+            self.assertTrue(all(b.isHidden() for b in w.station_buttons))
+            self.assertTrue(w.now_logo.isHidden())
+            self.assertFalse(w.spotify_info.isHidden())
+            w.toggle_mode()
+        self.assertFalse(any(b.isHidden() for b in w.station_buttons))
+        self.assertFalse(w.now_logo.isHidden())
+        self.assertTrue(w.spotify_info.isHidden())
+
 
 if __name__ == '__main__':
     unittest.main()

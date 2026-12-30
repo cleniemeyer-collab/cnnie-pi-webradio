@@ -673,6 +673,21 @@ class RadioWindow(QWidget):
         self.lms_cover.hide()
         chooser.addWidget(self.lms_cover, 1)
 
+        heading, steps = (30, 17) if self.compact_layout else (64, 34)
+        self.spotify_info = QLabel(
+            f'<div style="font-size:{heading}px; font-weight:bold; color:#1ed760;">Spotify</div>'
+            f'<div style="font-size:{steps}px; color:#ffffff;">'
+            "1. Spotify am Handy öffnen<br>"
+            "2. Auf das Geräte-Symbol tippen<br>"
+            f"3. <b>„{SPOTIFY_DEVICE_NAME}“</b> wählen</div>"
+        )
+        self.spotify_info.setObjectName("spotifyInfo")
+        self.spotify_info.setTextFormat(Qt.RichText)
+        self.spotify_info.setAlignment(Qt.AlignCenter)
+        self.spotify_info.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.spotify_info.hide()
+        chooser.addWidget(self.spotify_info, 1)
+
         self.lms_qr = QLabel()
         self.lms_qr.setObjectName("lmsQr")
         self.lms_qr.setAlignment(Qt.AlignCenter)
@@ -1403,7 +1418,7 @@ class RadioWindow(QWidget):
         elif next_mode == "spotify":
             self.mode_button.setText("Quelle:\nSpotify")
             self.now_station.setText("Spotify")
-            self.track_info.setText(f"In Spotify „{SPOTIFY_DEVICE_NAME}“ als Gerät wählen")
+            self.track_info.setText("Spotify – Musik am Handy auswählen")
             self.set_logo("Spotify")
         elif next_mode == "bluetooth":
             self.mode_button.setText("Quelle:\nBluetooth")
@@ -1429,12 +1444,14 @@ class RadioWindow(QWidget):
         self.update_selection()
 
     def set_lms_view(self, enabled):
+        spotify = self.mode == "spotify"
         for button in self.station_buttons:
-            button.setVisible(not enabled)
+            button.setVisible(not enabled and not spotify)
+        self.spotify_info.setVisible(spotify)
         self.lms_qr_button.setChecked(False)
         self.lms_qr_button.setVisible(enabled)
         self.lms_cover.setVisible(enabled)
-        self.now_logo.setVisible(not enabled)
+        self.now_logo.setVisible(not enabled and not spotify)
         if not enabled:
             self.lms_cover_url = ""
             self.lms_cover.setPixmap(QPixmap())
