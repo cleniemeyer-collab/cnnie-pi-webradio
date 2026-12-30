@@ -18,6 +18,7 @@ from radio_browser import (
 from station_store import normalize_station_name, stable_station_id
 
 import web_auth
+from admin_password import COOKIE, SESSION_SECONDS, AdminPassword
 
 
 LOGGER = logging.getLogger(__name__)
@@ -445,6 +446,31 @@ PAGE_TEMPLATE_USER = """<!doctype html><html lang="de"><head><meta charset="utf-
 <script>__SCRIPT__</script></main></body></html>"""
 
 
+# Ohne Anmeldung erreichbar: Diashow schalten und blättern, sonst nichts.
+PUBLIC_GET = {"/tv", "/login", "/api/slideshow"}
+PUBLIC_POST = {"/login", "/api/slideshow", "/api/slideshow/step"}
+LOGIN_PAGE = """<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmelden</title>
+<style>
+body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; background:#111418; color:#f5f7fb; font-family:system-ui,sans-serif; }
+form { width:min(80vw,340px); display:flex; flex-direction:column; gap:18px; }
+h1 { font-size:1.6rem; margin:0; }
+input, button { min-height:60px; border-radius:16px; font-size:1.2rem; box-sizing:border-box; width:100%; }
+input { border:2px solid #4a586d; background:#1a2230; color:#fff; padding:0 16px; margin-top:8px; }
+button { border:0; background:#1769aa; color:#fff; font-weight:bold; }
+p { margin:0; color:#ffb4b4; }
+</style></head><body>
+<form method="post" action="/login">
+<h1>Radio-Verwaltung</h1>
+<p role="alert">__MESSAGE__</p>
+<label>Passwort<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+<input type="hidden" name="to" value="__TO__">
+<button>Anmelden</button>
+</form></body></html>
+"""
 ALBUM_ID = re.compile(r"[0-9a-fA-F-]{36}")
 SLIDESHOW_PAGE = """<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
@@ -467,6 +493,7 @@ label { display:flex; align-items:center; gap:14px; min-height:48px; border-top:
 label input { width:26px; height:26px; flex:none; }
 label span { flex:1; overflow-wrap:anywhere; }
 label small { color:#c5ccda; }
+#list a { display:block; padding:14px 0; color:#8fc9ff; font-size:1.2rem; }
 #apply { width:100%; min-height:72px; margin:14px 0 28px; font-size:1.3rem; }
 p { margin:0 16px; color:#c5ccda; font-size:1.1rem; min-height:1.5em; }
 </style></head><body>
@@ -499,7 +526,14 @@ document.getElementById("albums").ontoggle = async event => {
   apply.disabled = true; apply.textContent = "Übernehmen";
   list.textContent = "Alben werden geladen …";
   try {
-    const answer = await (await fetch("/api/slideshow/albums", {cache: "no-store"})).json();
+    const response = await fetch("/api/slideshow/albums", {cache: "no-store"});
+    if (response.status === 401) {
+      const link = document.createElement("a");
+      link.href = "/login?to=/tv"; link.textContent = "Zum Auswählen anmelden";
+      list.replaceChildren(link);
+      return;
+    }
+    const answer = await response.json();
     if (!answer.ok) throw new Error(answer.error);
     list.replaceChildren(...answer.albums.map(album => {
       const label = document.createElement("label"), box = document.createElement("input");
@@ -575,6 +609,7 @@ class RadioAdminServer:
         self.on_change, self.host, self.port = on_change, host, port
         self.auth_config_path = Path(auth_config_path or self.base_dir / "web_auth_config.json")
         self.auth_config = web_auth.AuthConfig(self.auth_config_path)
+        self.password = AdminPassword(self.base_dir / "admin_password.json")
         self.httpd = self.thread = None
 
     def start(self):
@@ -620,12 +655,61 @@ class RadioAdminServer:
                 else:
                     owner.on_change()
 
+            # --- Anmeldung ---
+
+            def authorized(self):
+                # Der Touchscreen am Pi selbst braucht kein Passwort.
+                host = self.headers.get("Host", "").rsplit(":", 1)[0]
+                if self.client_address[0] == "127.0.0.1" and host in ("127.0.0.1", "localhost"):
+                    return True
+                return owner.password.valid_token(web_auth._cookie_value(self, COOKIE))
+
+            def allowed(self, path, public):
+                if user_page or path in public or self.authorized():
+                    return True
+                if path == "/":
+                    self.redirect("/login")
+                else:
+                    self.send_json({"ok": False, "error": "Bitte anmelden."}, status=401)
+                return False
+
+            def redirect(self, target, cookie=None):
+                self.send_response(303)
+                self.send_header("Location", target)
+                if cookie is not None:
+                    self.send_header("Set-Cookie", cookie)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def login_page(self, to, message=""):
+                if not owner.password.is_set():
+                    message = "Es ist noch kein Passwort festgelegt."
+                self.send_html(LOGIN_PAGE.replace("__MESSAGE__", message)
+                               .replace("__TO__", "/tv" if to == "/tv" else "/").encode("utf-8"))
+
+            def login(self, form):
+                to = "/tv" if form.get("to", [""])[0] == "/tv" else "/"
+                address = self.client_address[0]
+                if owner.password.limiter.is_blocked(address):
+                    self.login_page(to, "Zu viele Versuche, bitte in fünf Minuten noch einmal.")
+                elif owner.password.check(form.get("password", [""])[0]):
+                    owner.password.limiter.record_success(address)
+                    self.redirect(to, f"{COOKIE}={owner.password.token()}; Path=/; HttpOnly; "
+                                      f"SameSite=Strict; Max-Age={SESSION_SECONDS}")
+                else:
+                    owner.password.limiter.record_failure(address)
+                    self.login_page(to, "Das Passwort stimmt nicht.")
+
             # --- routing ---
 
             def do_GET(self):
                 parsed = urllib.parse.urlsplit(self.path)
                 query = urllib.parse.parse_qs(parsed.query)
-                if parsed.path == "/":
+                if not self.allowed(parsed.path, PUBLIC_GET):
+                    return
+                if parsed.path == "/login" and not user_page:
+                    self.login_page(query.get("to", [""])[0])
+                elif parsed.path == "/":
                     self.send_html(page_html(user_page=user_page))
                 elif parsed.path == "/api/stations":
                     self.send_json({"ok": True, "stations": self.station_payload()})
@@ -654,6 +738,11 @@ class RadioAdminServer:
                 parsed, form = urllib.parse.urlsplit(self.path), self.read_form()
                 if user_page:
                     self.send_error(404)
+                    return
+                if not self.allowed(parsed.path, PUBLIC_POST):
+                    return
+                if parsed.path == "/login":
+                    self.login(form)
                     return
                 try:
                     if parsed.path == "/api/add":

@@ -1,6 +1,8 @@
 immich_config.json
 web_auth_config.json
 hdmi_slideshow.json
+admin_password.json
+.admin_password_*.tmp
 hdmi_slideshow.tmp
 user_stations/
 .web_auth_*.tmp

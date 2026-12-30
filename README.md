@@ -7,7 +7,8 @@ Web-Senderverwaltung und Immich-Diashow.
 
 - Radiowiedergabe und Metadaten über GStreamer
 - Senderkarussell mit lokalen Logos
-- Webverwaltung auf Port 8088
+- Webverwaltung auf Port 8088, mit Passwort (`python3 admin_password.py` legt es
+  fest oder ändert es); am Touchscreen selbst und für den Diashow-Schalter ohne
 - Radio-Browser- und radio.de-Suche
 - Umschaltung zwischen Webradio, MPD, LMS/Squeezelite, Spotify und Bluetooth
 - QR-Knopf in der Quelle LMS: führt Gäste zur Lyrion-Weboberfläche (`lms_qr.png`)
