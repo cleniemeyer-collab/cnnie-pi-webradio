@@ -384,6 +384,7 @@ PAGE_TEMPLATE_ADMIN = """<!doctype html><html lang="de"><head><meta charset="utf
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Webradio-Sender</title><style>__STYLE__</style></head><body><main>
 <h1>Webradio-Sender verwalten</h1>
+<p><a href="/tv" style="color:#8fc9ff">Diashow auf dem Fernseher</a></p>
 <p id="message" class="message hidden" role="status"></p>
 <form class="search" id="searchForm">
 <input id="searchInput" placeholder="Sender suchen" aria-label="Sender suchen" required autofocus>
@@ -443,6 +444,55 @@ PAGE_TEMPLATE_USER = """<!doctype html><html lang="de"><head><meta charset="utf-
 <script>__SCRIPT__</script></main></body></html>"""
 
 
+SLIDESHOW_PAGE = """<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diashow auf dem Fernseher</title>
+<style>
+body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:28px; background:#111418; color:#f5f7fb;
+  font-family:system-ui,sans-serif; text-align:center; }
+h1 { font-size:1.6rem; margin:0 16px; }
+button { width:min(80vw,340px); min-height:120px; border:0; border-radius:28px; color:#fff;
+  background:#1769aa; font-size:1.7rem; font-weight:bold; }
+button.on { background:#c52f3c; }
+button:disabled { background:#334258; }
+p { margin:0 16px; color:#c5ccda; font-size:1.1rem; min-height:1.5em; }
+</style></head><body>
+<h1>Diashow auf dem Fernseher</h1>
+<button id="switch" disabled>…</button>
+<p id="status" role="status"></p>
+<script>
+const button = document.getElementById("switch"), status = document.getElementById("status");
+let running = false, busy = false;
+async function refresh() {
+  try {
+    const state = await (await fetch("/api/slideshow", {cache: "no-store"})).json();
+    if (busy) return;
+    running = state.running;
+    button.disabled = !state.available;
+    button.className = running ? "on" : "";
+    button.textContent = running ? "Ausschalten" : "Einschalten";
+    status.textContent = !state.available ? "Gerade läuft Fernsehen."
+      : running ? "Die Diashow läuft." : "Die Diashow ist aus.";
+  } catch (error) {
+    button.disabled = true;
+    status.textContent = "Der Player ist gerade nicht erreichbar.";
+  }
+}
+button.onclick = async () => {
+  busy = true; button.disabled = true; status.textContent = "Einen Moment …";
+  try {
+    await fetch("/api/slideshow", {method: "POST", body: new URLSearchParams({on: running ? "0" : "1"})});
+    await new Promise(done => setTimeout(done, 1200));
+  } catch (error) {}
+  busy = false; refresh();
+};
+refresh(); setInterval(refresh, 3000);
+</script></body></html>
+""".encode("utf-8")
+
+
 def page_html(user_page=False):
     """Generate admin page HTML.
 
@@ -463,7 +513,9 @@ def page_html(user_page=False):
 
 class RadioAdminServer:
     def __init__(self, store, logo_dir, base_dir, on_change, host="0.0.0.0", port=8088,
-                 auth_config_path=None):
+                 auth_config_path=None, slideshow=None):
+        # Objekt mit state() -> dict und switch(bool); None = kein Schalter.
+        self.slideshow = slideshow
         self.store, self.logo_dir, self.base_dir = store, Path(logo_dir), Path(base_dir)
         self.on_change, self.host, self.port = on_change, host, port
         self.auth_config_path = Path(auth_config_path or self.base_dir / "web_auth_config.json")
@@ -524,6 +576,8 @@ class RadioAdminServer:
                     self.send_json({"ok": True, "stations": self.station_payload()})
                 elif parsed.path == "/api/search":
                     self.api_search(query.get("q", [""])[0])
+                elif parsed.path in ("/tv", "/api/slideshow"):
+                    self.slideshow_get(parsed.path)
                 elif parsed.path == "/api/login-status":
                     self.api_login_status()
                 elif parsed.path == "/api/web-auth":
@@ -596,6 +650,8 @@ class RadioAdminServer:
                         self.get_store(writable=True).move_station(form.get("id", [""])[0], form.get("direction", [""])[0])
                         self.changed()
                         self.send_json({"ok": True, "message": "Reihenfolge gespeichert."})
+                    elif parsed.path == "/api/slideshow":
+                        self.slideshow_set(form)
                     elif parsed.path == "/api/web-auth/toggle":
                         self.api_auth_toggle(form)
                     elif parsed.path == "/api/web-auth/password":
@@ -617,6 +673,27 @@ class RadioAdminServer:
                 except Exception as error:
                     LOGGER.exception("Webradio administration request failed: %r", error)
                     self.send_json({"ok": False, "error": ACTION_ERROR}, status=500)
+
+            # --- Diashow auf dem Fernseher ---
+
+            def slideshow_get(self, path):
+                if user_page or owner.slideshow is None:
+                    self.send_error(404)
+                elif self.require_local_auth_admin():
+                    if path == "/tv":
+                        self.send_html(SLIDESHOW_PAGE)
+                    else:
+                        self.send_json({"ok": True, **owner.slideshow.state()})
+
+            def slideshow_set(self, form):
+                if owner.slideshow is None:
+                    self.send_error(404)
+                elif self.require_local_auth_admin():
+                    value = form.get("on", [""])[0]
+                    if value not in ("0", "1"):
+                        raise ValueError("Ungültiger Schalterwert.")
+                    owner.slideshow.switch(value == "1")
+                    self.send_json({"ok": True})
 
             # --- auth endpoints ---
 

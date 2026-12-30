@@ -45,6 +45,7 @@ from web_player_server import WebPlayerServer
 from tv_stations import load_tv_stations
 from tv_player import TvPlayer
 from spotify_status import SpotifyStatus
+from hdmi_slideshow import HdmiSlideshow
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -54,6 +55,7 @@ LOGO_DIR = BASE_DIR / "logos"
 IMMICH_CONFIG_FILE = BASE_DIR / "immich_config.json"
 SLIDESHOW_IDLE_MS = 2 * 60 * 1000
 SLIDE_DURATION_SECONDS = 90
+HDMI_SLIDE_DURATION_SECONDS = 20
 STREAM_WATCHDOG_INTERVAL_MS = 5000
 STREAM_STALL_TIMEOUT_SECONDS = 25
 LMS_SERVER_URL = "http://192.168.42.185:9000"
@@ -79,9 +81,10 @@ class ImmichSlideshowLoader(QThread):
     image_received = pyqtSignal(bytes, object)
     status_received = pyqtSignal(str)
 
-    def __init__(self, config_file, parent=None):
+    def __init__(self, config_file, parent=None, duration=SLIDE_DURATION_SECONDS):
         super().__init__(parent)
         self.config_file = config_file
+        self.duration = duration
         self.stop_event = threading.Event()
         self.control_event = threading.Event()
         self.control_lock = threading.Lock()
@@ -327,6 +330,9 @@ class ImmichSlideshowLoader(QThread):
                     current_slide = self.load_slide(base_url, api_key, asset)
                 if current_slide is None:
                     index = (index + 1) % len(asset_records)
+                    # Ohne Pause läuft bei Netzausfall das Protokoll voll.
+                    if self.stop_event.wait(5):
+                        return
                     continue
                 if self.stop_event.is_set():
                     return
@@ -343,7 +349,7 @@ class ImmichSlideshowLoader(QThread):
                 if self.stop_event.is_set():
                     return
 
-                deadline = time.monotonic() + SLIDE_DURATION_SECONDS
+                deadline = time.monotonic() + self.duration
                 while not self.stop_event.is_set():
                     with self.control_lock:
                         paused = self.paused
@@ -363,7 +369,7 @@ class ImmichSlideshowLoader(QThread):
                         index = next_index
                         break
                     if not paused:
-                        deadline = time.monotonic() + SLIDE_DURATION_SECONDS
+                        deadline = time.monotonic() + self.duration
                 slide_cache = {
                     key: value for key, value in slide_cache.items()
                     if key in {
@@ -468,8 +474,23 @@ class DarkOverlay(QWidget):
         event.accept()
 
 
+class HdmiSlideshowSwitch:
+    """Schalter für den Webserver; läuft in dessen Threads und schaltet per Signal."""
+
+    def __init__(self, window):
+        self.window = window
+
+    def state(self):
+        return {"running": self.window.hdmi_slideshow.running,
+                "available": self.window.mode != "tv"}
+
+    def switch(self, enabled):
+        self.window.hdmi_slideshow_requested.emit(enabled)
+
+
 class RadioWindow(QWidget):
     stations_changed = pyqtSignal()
+    hdmi_slideshow_requested = pyqtSignal(bool)
 
     def __init__(self):
         super().__init__()
@@ -502,6 +523,13 @@ class RadioWindow(QWidget):
         self.spotify_status = SpotifyStatus(self)
         self.spotify_status.track.connect(self.show_spotify_track)
         self.spotify_status.cover.connect(self.show_spotify_cover)
+        self.hdmi_slideshow = HdmiSlideshow(
+            lambda: ImmichSlideshowLoader(
+                IMMICH_CONFIG_FILE, self, duration=HDMI_SLIDE_DURATION_SECONDS
+            ),
+            self.hdmi_caption,
+            self,
+        )
         self.slideshow_loader = None
         self.slideshow_loaders = set()
         self.slideshow_pixmap = None
@@ -536,6 +564,7 @@ class RadioWindow(QWidget):
         self.logo_cache = {}
         self.web_server = None
         self.stations_changed.connect(self.reload_stations)
+        self.hdmi_slideshow_requested.connect(self.set_hdmi_slideshow)
 
         self.build_ui()
         self.apply_style()
@@ -565,6 +594,7 @@ class RadioWindow(QWidget):
                 BASE_DIR,
                 self.stations_changed.emit,
                 port=8088,
+                slideshow=HdmiSlideshowSwitch(self),
             )
             self.web_server.start()
             print("Web-Admin-Server auf Port 8088 gestartet", file=sys.stderr)
@@ -736,7 +766,7 @@ class RadioWindow(QWidget):
 
         self.slideshow_button = QPushButton("Diashow")
         self.slideshow_button.setObjectName("slideshowButton")
-        self.slideshow_button.clicked.connect(self.start_slideshow)
+        self.slideshow_button.clicked.connect(self.choose_slideshow)
         controls.addWidget(self.slideshow_button, 0, 3)
 
         self.stations_button = QPushButton("Stationen")
@@ -1003,6 +1033,7 @@ class RadioWindow(QWidget):
         self.tv_resume_timer.stop()
         self.tv_player.shutdown()
         self.spotify_status.stop()
+        self.hdmi_slideshow.stop()
         self.set_bluetooth_enabled(False)
         self.set_lms_enabled(False)
         self.set_spotify_enabled(False)
@@ -1011,6 +1042,7 @@ class RadioWindow(QWidget):
         for loader in tuple(self.slideshow_loaders):
             loader.stop()
             loader.wait(31000)
+        self.hdmi_slideshow.shutdown()
         self.gst_bus_timer.stop()
         self.stream_watchdog_timer.stop()
         self.lms_status_timer.stop()
@@ -1028,6 +1060,36 @@ class RadioWindow(QWidget):
             return
         if not self.dark_overlay.isVisible() and not self.slideshow_overlay.isVisible():
             self.idle_timer.start(SLIDESHOW_IDLE_MS)
+
+    def choose_slideshow(self):
+        dialog = SlideshowDialog(self.hdmi_slideshow.running, self)
+        dialog.move(self.mapToGlobal(self.rect().center()) - dialog.rect().center())
+        dialog.exec_()
+        if dialog.choice == "here":
+            self.start_slideshow()
+        elif dialog.choice == "tv":
+            self.set_hdmi_slideshow(not self.hdmi_slideshow.running)
+
+    def set_hdmi_slideshow(self, enabled):
+        if not enabled:
+            self.hdmi_slideshow.stop()
+        elif self.mode != "tv" and not self.hdmi_slideshow.start():
+            self.track_info.setText("Diashow: HDMI-Ausgang nicht verfügbar")
+
+    def hdmi_caption(self):
+        """Laufender Titel und Cover für die Diashow auf dem Fernseher."""
+        text = self.track_info.text()
+        if text.startswith(("LMS bereit", "MPD bereit", "Keine Titelinformationen")):
+            text = ""
+        cover = None
+        if self.mode == "radio":
+            text = " · ".join(value for value in (self.now_station.text(), text) if value)
+        elif self.mode in ("lms", "spotify"):
+            label = self.lms_cover if self.mode == "lms" else self.spotify_cover
+            cover = label.pixmap()
+            if cover is not None and cover.isNull():
+                cover = None
+        return text, cover
 
     def start_slideshow(self):
         if self.mode == "tv":
@@ -1345,6 +1407,7 @@ class RadioWindow(QWidget):
         while self.gst_bus.pop() is not None:
             pass
         self.stop_slideshow(restart_idle_timer=False)
+        self.hdmi_slideshow.stop()
         self.idle_timer.stop()
         self.dark_overlay.hide()
         self.mode = "tv"
@@ -1905,6 +1968,53 @@ class RadioWindow(QWidget):
             self.stop_background_tasks()
             self.player.set_state(Gst.State.NULL)
             subprocess.run(["sudo", "/sbin/shutdown", "-h", "now"], check=False)
+
+
+class SlideshowDialog(QDialog):
+    """Fragt, ob die Diashow hier oder auf dem Fernseher laufen soll."""
+
+    def __init__(self, tv_running, parent=None):
+        super().__init__(parent)
+        self.choice = None
+        compact = parent is not None and parent.width() <= 640
+        self.setModal(True)
+        self.setWindowFlags(Qt.Dialog | Qt.FramelessWindowHint)
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setFixedSize(460, 280) if compact else self.setFixedSize(620, 340)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(12)
+        question = QLabel("Wo soll die Diashow laufen?")
+        question.setAlignment(Qt.AlignCenter)
+        layout.addWidget(question, 1)
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        layout.addLayout(row)
+        self.buttons = {}
+        for key, text, color, target in (
+            ("here", "Hier", "#287a58", row),
+            ("tv", "Fernseher aus" if tv_running else "Fernseher",
+             "#c52f3c" if tv_running else "#1769aa", row),
+            (None, "Abbrechen", "#334258", layout),
+        ):
+            button = QPushButton(text)
+            button.setMinimumHeight(80 if key else 60)
+            button.setStyleSheet(f"background: {color};")
+            button.clicked.connect(lambda _checked=False, value=key: self.choose(value))
+            target.addWidget(button)
+            self.buttons[key] = button
+        size = 20 if compact else 26
+        self.setStyleSheet(f"""
+            QDialog {{ background: #1a2230; border: 3px solid #4a586d; border-radius: 22px; }}
+            QLabel, QPushButton {{
+                color: #ffffff; font-family: DejaVu Sans; font-size: {size}px; font-weight: bold;
+            }}
+            QPushButton {{ border: none; border-radius: 14px; }}
+        """)
+
+    def choose(self, value):
+        self.choice = value
+        self.accept()
 
 
 class ShutdownDialog(QDialog):
