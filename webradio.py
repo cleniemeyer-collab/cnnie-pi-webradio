@@ -82,11 +82,13 @@ class ImmichSlideshowLoader(QThread):
     image_received = pyqtSignal(bytes, object)
     status_received = pyqtSignal(str)
 
-    def __init__(self, config_file, parent=None, duration=SLIDE_DURATION_SECONDS, album_ids=()):
+    def __init__(self, config_file, parent=None, duration=SLIDE_DURATION_SECONDS,
+                 album_ids=(), chronological=False):
         super().__init__(parent)
         self.config_file = config_file
         self.duration = duration
         self.album_ids = frozenset(album_ids)
+        self.chronological = chronological
         self.stop_event = threading.Event()
         self.control_event = threading.Event()
         self.control_lock = threading.Lock()
@@ -208,6 +210,11 @@ class ImmichSlideshowLoader(QThread):
         )
         return asset_records
 
+    @staticmethod
+    def taken_at(asset):
+        """Aufnahmezeit vor Ort als sortierbarer Text; ohne Datum ans Ende."""
+        return str(asset.get("localDateTime") or asset.get("fileCreatedAt") or "9999")[:23]
+
     def load_thumbnail(self, base_url, api_key, asset_id):
         url = base_url + "/api/assets/" + urllib.parse.quote(asset_id) + "/thumbnail?size=preview"
         with self.request(url, api_key) as response:
@@ -326,7 +333,10 @@ class ImmichSlideshowLoader(QThread):
             if not asset_records:
                 self.status_received.emit("Keine Bilder in Immich gefunden")
                 return
-            random.shuffle(asset_records)
+            if self.chronological:
+                asset_records.sort(key=self.taken_at)
+            else:
+                random.shuffle(asset_records)
             index = 0
             slide_cache = {}
             while not self.stop_event.is_set():
@@ -499,8 +509,11 @@ class HdmiSlideshowSwitch:
     def step(self, direction):
         self.window.hdmi_step_requested.emit(direction)
 
-    def select_albums(self, album_ids):
-        self.window.hdmi_albums_requested.emit(album_ids)
+    def chronological(self):
+        return self.window.hdmi_chronological
+
+    def select_albums(self, album_ids, chronological):
+        self.window.hdmi_albums_requested.emit(album_ids, chronological)
 
     def switch(self, enabled):
         self.window.hdmi_slideshow_requested.emit(enabled)
@@ -510,7 +523,7 @@ class RadioWindow(QWidget):
     stations_changed = pyqtSignal()
     hdmi_slideshow_requested = pyqtSignal(bool)
     hdmi_step_requested = pyqtSignal(int)
-    hdmi_albums_requested = pyqtSignal(list)
+    hdmi_albums_requested = pyqtSignal(list, bool)
 
     def __init__(self):
         super().__init__()
@@ -543,11 +556,11 @@ class RadioWindow(QWidget):
         self.spotify_status = SpotifyStatus(self)
         self.spotify_status.track.connect(self.show_spotify_track)
         self.spotify_status.cover.connect(self.show_spotify_cover)
-        self.hdmi_albums = self.load_hdmi_albums()
+        self.hdmi_albums, self.hdmi_chronological = self.load_hdmi_albums()
         self.hdmi_slideshow = HdmiSlideshow(
             lambda: ImmichSlideshowLoader(
                 IMMICH_CONFIG_FILE, self, duration=HDMI_SLIDE_DURATION_SECONDS,
-                album_ids=self.hdmi_albums,
+                album_ids=self.hdmi_albums, chronological=self.hdmi_chronological,
             ),
             self.hdmi_caption,
             self,
@@ -1097,19 +1110,21 @@ class RadioWindow(QWidget):
     @staticmethod
     def load_hdmi_albums():
         try:
-            albums = json.loads(HDMI_ALBUMS_FILE.read_text(encoding="utf-8"))["albums"]
-            return [str(album_id) for album_id in albums]
+            saved = json.loads(HDMI_ALBUMS_FILE.read_text(encoding="utf-8"))
+            return [str(album_id) for album_id in saved["albums"]], bool(saved.get("chronological"))
         except FileNotFoundError:
-            return []
+            return [], False
         except (OSError, ValueError, KeyError, TypeError) as error:
             print(f"Albumauswahl nicht lesbar: {error}", file=sys.stderr)
-            return []
+            return [], False
 
-    def set_hdmi_albums(self, album_ids):
+    def set_hdmi_albums(self, album_ids, chronological=False):
         self.hdmi_albums = album_ids
+        self.hdmi_chronological = chronological
         try:
             temporary = HDMI_ALBUMS_FILE.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"albums": album_ids}), encoding="utf-8")
+            temporary.write_text(json.dumps(
+                {"albums": album_ids, "chronological": chronological}), encoding="utf-8")
             temporary.replace(HDMI_ALBUMS_FILE)
         except OSError as error:
             print(f"Albumauswahl nicht gespeichert: {error}", file=sys.stderr)

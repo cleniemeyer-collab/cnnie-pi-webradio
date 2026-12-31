@@ -490,6 +490,7 @@ button:disabled { background:#334258; }
 details { width:min(88vw,420px); text-align:left; }
 summary { padding:14px 0; font-size:1.2rem; font-weight:bold; cursor:pointer; }
 label { display:flex; align-items:center; gap:14px; min-height:48px; border-top:1px solid #334258; }
+label[hidden] { display:none; }
 label input { width:26px; height:26px; flex:none; }
 label span { flex:1; overflow-wrap:anywhere; }
 label small { color:#c5ccda; }
@@ -505,12 +506,15 @@ p { margin:0 16px; color:#c5ccda; font-size:1.1rem; min-height:1.5em; }
 <button id="next" disabled>Nächstes ▶</button>
 </div>
 <details id="albums"><summary>Alben auswählen</summary>
+<label id="orderRow" hidden><input type="checkbox" id="order"><span>Chronologisch zeigen<br>
+<small>nach Aufnahmezeit, sonst zufällig</small></span></label>
 <div id="list">Alben werden geladen …</div>
 <button id="apply" disabled>Übernehmen</button>
 </details>
 <script>
 const button = document.getElementById("switch"), status = document.getElementById("status");
 const back = document.getElementById("back"), next = document.getElementById("next");
+const order = document.getElementById("order"), orderRow = document.getElementById("orderRow");
 const list = document.getElementById("list"), apply = document.getElementById("apply");
 let running = false, busy = false;
 const send = async (path, fields) => {
@@ -523,7 +527,7 @@ next.onclick = () => step("1");
 const chosen = () => [...list.querySelectorAll("input:checked")].map(box => ["album", box.value]);
 document.getElementById("albums").ontoggle = async event => {
   if (!event.target.open) return;
-  apply.disabled = true; apply.textContent = "Übernehmen";
+  apply.disabled = orderRow.hidden = true; apply.textContent = "Übernehmen";
   list.textContent = "Alben werden geladen …";
   try {
     const response = await fetch("/api/slideshow/albums", {cache: "no-store"});
@@ -543,13 +547,15 @@ document.getElementById("albums").ontoggle = async event => {
       label.append(box, name, count);
       return label;
     }));
+    order.checked = answer.chronological; orderRow.hidden = false;
   } catch (error) { list.textContent = "Die Alben sind gerade nicht erreichbar."; }
 };
-list.onchange = () => { apply.disabled = !chosen().length; apply.textContent = "Übernehmen"; };
+list.onchange = order.onchange = () => { apply.disabled = !chosen().length; apply.textContent = "Übernehmen"; };
 apply.onclick = async () => {
   apply.disabled = true;
   try {
-    await send("/api/slideshow/albums", chosen());
+    await send("/api/slideshow/albums",
+      [...chosen(), ["order", order.checked ? "time" : "random"]]);
     apply.textContent = "Übernommen ✓";
   } catch (error) { apply.textContent = "Fehler, bitte noch mal"; apply.disabled = false; }
 };
@@ -848,7 +854,8 @@ class RadioAdminServer:
                 for album in albums:
                     album["selected"] = album["id"] in selected
                 albums.sort(key=lambda album: (not album["selected"], album["name"].casefold()))
-                self.send_json({"ok": True, "albums": albums})
+                self.send_json({"ok": True, "albums": albums,
+                                "chronological": owner.slideshow.chronological()})
 
             def slideshow_set(self, path, form):
                 if owner.slideshow is None:
@@ -865,7 +872,10 @@ class RadioAdminServer:
                     albums = form.get("album", [])
                     if not albums or not all(ALBUM_ID.fullmatch(album) for album in albums):
                         raise ValueError("Ungültige Albumauswahl.")
-                    owner.slideshow.select_albums(albums)
+                    order = form.get("order", ["random"])[0]
+                    if order not in ("time", "random"):
+                        raise ValueError("Ungültige Reihenfolge.")
+                    owner.slideshow.select_albums(albums, order == "time")
                     self.send_json({"ok": True})
                 else:
                     value = form.get("on", [""])[0]

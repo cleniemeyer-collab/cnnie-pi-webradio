@@ -24,7 +24,7 @@ Web-Senderverwaltung und Immich-Diashow.
 - automatischer Diashow-Start nach zwei Minuten Inaktivität
 - Diashow auf dem Fernseher (HDMI, `/dev/fb0`) mit laufendem Titel: Knopf
   „Diashow“ → „Fernseher“ oder am Handy `http://<Pi>:8088/tv`
-  (dort auch Bild weiter/zurück und Auswahl der Immich-Alben); Musik und Touchscreen laufen weiter (`hdmi_slideshow.py`)
+  (dort auch Bild weiter/zurück und Auswahl der Immich-Alben, zufällig oder chronologisch); Musik und Touchscreen laufen weiter (`hdmi_slideshow.py`)
 - geschützter Web-Player mit Gastanmeldung (`GAST` / initial `gast`)
 - lokale Verwaltung des Gastzugangs über die Admin-Oberfläche
 

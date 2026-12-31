@@ -111,6 +111,25 @@ class HdmiSlideshowTests(unittest.TestCase):
                     patch.object(loader, 'load_album_assets', side_effect=lambda _u, _k, album: photos[album]):
                 self.assertEqual([x['id'] for x in loader.load_assets('', '')], expected)
 
+    def test_chronological_order(self):
+        config = self.base / 'immich.json'
+        config.write_text('{"immich_url": "http://x", "api_key": "k"}')
+        photos = [{'id': 'ohne'}, {'id': '2', 'localDateTime': '2024-05-02T09:00:00.000Z'},
+                  {'id': '3', 'localDateTime': None, 'fileCreatedAt': '2024-05-03T00:00:00.000Z'},
+                  {'id': '1', 'localDateTime': '2024-05-01T23:00:00.000Z'}]
+        for chronological in (True, False):
+            loader = webradio.ImmichSlideshowLoader(config, chronological=chronological)
+            loader.stop_event = MagicMock()
+            loader.stop_event.is_set.return_value = False
+            loader.stop_event.wait.side_effect = [False] * 3 + [True]
+            with patch.object(loader, 'load_assets', return_value=list(photos)), \
+                    patch.object(webradio.random, 'shuffle') as shuffle, \
+                    patch.object(loader, 'load_slide', return_value=None) as load:
+                loader.run()
+            self.assertEqual(shuffle.called, not chronological)
+            self.assertEqual([c.args[2]['id'] for c in load.call_args_list],
+                             ['1', '2', '3', 'ohne'] if chronological else ['ohne', '2', '3', '1'])
+
     def test_loader_waits_when_offline(self):
         config = self.base / 'immich.json'
         config.write_text('{"immich_url": "http://x", "api_key": "k"}')
@@ -164,9 +183,13 @@ class HdmiSlideshowTests(unittest.TestCase):
         loader.stop.assert_called_once()
         self.assertIsNot(self.show.loader, loader)
         self.assertEqual(w.hdmi_albums, [a, b])
-        self.assertEqual(w.load_hdmi_albums(), [a, b])
+        self.assertEqual(w.load_hdmi_albums(), ([a, b], False))
+        post(f'{a}&album={b}&order=time', '/api/slideshow/albums', 'album')
+        self.assertTrue(w.hdmi_chronological)
+        self.assertEqual(w.load_hdmi_albums(), ([a, b], True))
         for value, path, name in (('', '/api/slideshow/albums', 'album'),
                                   ('../x', '/api/slideshow/albums', 'album'),
+                                  (f'{a}&order=x', '/api/slideshow/albums', 'album'),
                                   ('5', '/api/slideshow/step', 'direction')):
             with self.assertRaises(urllib.error.HTTPError):
                 post(value, path, name)
@@ -184,6 +207,7 @@ class HdmiSlideshowTests(unittest.TestCase):
         with patch('web_admin.urllib.request.urlopen', fake):
             text = get('/api/slideshow/albums')
             self.assertNotIn('geheim', text)
+            self.assertTrue(json.loads(text)['chronological'])
             self.assertEqual([(x['name'], x['selected']) for x in json.loads(text)['albums']],
                              [('Zoo', True), ('WEB Radio', False)])
             w.hdmi_albums = []
